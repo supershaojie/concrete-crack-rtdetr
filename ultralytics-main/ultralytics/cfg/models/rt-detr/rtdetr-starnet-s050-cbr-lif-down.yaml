@@ -1,0 +1,37 @@
+# Ultralytics AGPL-3.0 License - https://ultralytics.com/license
+# B1: StarNet-S050 with the original C19 + LIF-Down v1 detection path.
+nc: 1 # crack
+
+backbone:
+  - [-1, 1, StarNetStem, [32]] # 0 /2
+  # Each stage takes [channels, block count]. All blocks use mlp_ratio=3, drop_path_rate=0.
+  - [-1, 1, StarNetStage, [16, 1]] # 1 /4
+  - [-1, 1, StarNetStage, [32, 1]] # 2 P3/8
+  - [-1, 1, StarNetStage, [64, 3]] # 3 P4/16
+  - [-1, 1, StarNetStage, [128, 1]] # 4 P5/32
+
+head:
+  - [-1, 1, Conv, [256, 1, 1, None, 1, 1, False]] # 5 input_proj.2
+  - [-1, 1, AIFI, [1024, 8]] # 6
+  - [-1, 1, Conv, [256, 1, 1]] # 7 Y5
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 8
+  - [3, 1, Conv, [256, 1, 1, None, 1, 1, False]] # 9 input_proj.1
+  - [[-2, -1], 1, Concat, [1]] # 10
+  - [-1, 3, RepC3, [256, 0.5]] # 11
+  - [-1, 1, Conv, [256, 1, 1]] # 12 Y4
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 13
+  - [2, 1, Conv, [256, 1, 1, None, 1, 1, False]] # 14 input_proj.0
+  - [[-2, -1], 1, Concat, [1]] # 15
+  - [-1, 3, RepC3, [256, 0.5]] # 16 fused P3
+
+  - [-1, 1, LIFDown, [256, 3, 2]] # 17
+  - [[-1, 12], 1, Concat, [1]] # 18
+  - [-1, 3, RepC3, [256, 0.5]] # 19 fused P4
+
+  - [-1, 1, Conv, [256, 3, 2]] # 20
+  - [[-1, 7], 1, Concat, [1]] # 21
+  - [-1, 3, RepC3, [256, 0.5]] # 22 fused P5
+
+  - [[16, 19, 22], 1, RTDETRDecoderCBR, [nc, 256, 300, 4, 8, 3]] # 23

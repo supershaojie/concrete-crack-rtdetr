@@ -110,6 +110,7 @@ from .transformer import (
 )
 
 from .lif_down import LIFDown
+from .starnet_s050 import StarNetStage, StarNetStem
 from .cbr import CrackBoundaryRefinement, RTDETRDecoderCBR
 
 __all__ = (
@@ -190,6 +191,8 @@ __all__ = (
     "Segment",
     "Segment26",
     "SpatialAttention",
+    "StarNetStage",
+    "StarNetStem",
     "TorchVision",
     "TransformerBlock",
     "TransformerEncoderLayer",

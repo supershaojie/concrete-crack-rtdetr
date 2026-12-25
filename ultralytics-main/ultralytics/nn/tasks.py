@@ -71,6 +71,8 @@ from ultralytics.nn.modules import (
     SCDown,
     Segment,
     Segment26,
+    StarNetStage,
+    StarNetStem,
     TorchVision,
     WorldDetect,
     YOLOEDetect,
@@ -1672,6 +1674,9 @@ def parse_model(d, ch, verbose=True):
             if m is C2fCIB:
                 legacy = False
         elif m is AIFI:
+            args = [ch[f], *args]
+        elif m in {StarNetStem, StarNetStage}:  # fixed S050 widths and explicit stage depths
+            c2 = args[0]
             args = [ch[f], *args]
         elif m is Blocks:
             block_type = globals()[args[1]] if isinstance(args[1], str) else args[1]
