@@ -79,6 +79,7 @@ from .conv import (
     RepConv,
     SpatialAttention,
 )
+from .fasternet_t0 import FasterNetT0
 from .head import (
     OBB,
     OBB26,
@@ -164,6 +165,7 @@ __all__ = (
     "DeformableTransformerDecoder",
     "DeformableTransformerDecoderLayer",
     "Detect",
+    "FasterNetT0",
     "Focus",
     "GhostBottleneck",
     "GhostConv",

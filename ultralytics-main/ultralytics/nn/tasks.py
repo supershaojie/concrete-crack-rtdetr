@@ -50,6 +50,7 @@ from ultralytics.nn.modules import (
     Detect,
     DWConv,
     DWConvTranspose2d,
+    FasterNetT0,
     Focus,
     GhostBottleneck,
     GhostConv,
@@ -423,6 +424,8 @@ class DetectionModel(BaseModel):
 
         # Init weights, biases
         initialize_weights(self)
+        if isinstance(self.model[0], FasterNetT0):
+            self.model[0].restore_bn_settings()
         if verbose:
             self.info()
             LOGGER.info("")
@@ -1673,6 +1676,16 @@ def parse_model(d, ch, verbose=True):
                 legacy = False
         elif m is AIFI:
             args = [ch[f], *args]
+        elif m is FasterNetT0:
+            if i != 0 or f != -1 or ch[f] != 3 or n != 1 or args:
+                raise ValueError("FasterNetT0 requires a single RGB backbone with no scale arguments")
+            c2 = FasterNetT0.out_channels
+        elif m is Index and isinstance(ch[f], tuple):
+            channels, index = args
+            c2 = ch[f][index]
+            if channels != c2:
+                raise ValueError(f"Index {index} expects {c2} channels, got {channels}")
+            args = [index]
         elif m is Blocks:
             block_type = globals()[args[1]] if isinstance(args[1], str) else args[1]
             c1, c2 = ch[f], args[0] * block_type.expansion
