@@ -50,6 +50,7 @@ from ultralytics.nn.modules import (
     Detect,
     DWConv,
     DWConvTranspose2d,
+    MobileNetV4ConvSmall,
     Focus,
     GhostBottleneck,
     GhostConv,
@@ -423,6 +424,8 @@ class DetectionModel(BaseModel):
 
         # Init weights, biases
         initialize_weights(self)
+        if isinstance(self.model[0], MobileNetV4ConvSmall):
+            self.model[0].restore_bn_settings()
         if verbose:
             self.info()
             LOGGER.info("")
@@ -1673,6 +1676,16 @@ def parse_model(d, ch, verbose=True):
                 legacy = False
         elif m is AIFI:
             args = [ch[f], *args]
+        elif m is MobileNetV4ConvSmall:
+            if i != 0 or f != -1 or ch[f] != 3 or n != 1 or args or depth != 1 or width != 1:
+                raise ValueError("MobileNetV4ConvSmall expects one RGB backbone without compound scaling")
+            args = [d["width_mult"]]
+            c2 = MobileNetV4ConvSmall.out_channels
+        elif m is Index and isinstance(ch[f], tuple):
+            channels, index = args
+            if n != 1 or index not in range(len(ch[f])) or channels != ch[f][index]:
+                raise ValueError(f"Invalid feature tap {args} for {ch[f]}")
+            c2, args = channels, [index]
         elif m is Blocks:
             block_type = globals()[args[1]] if isinstance(args[1], str) else args[1]
             c1, c2 = ch[f], args[0] * block_type.expansion

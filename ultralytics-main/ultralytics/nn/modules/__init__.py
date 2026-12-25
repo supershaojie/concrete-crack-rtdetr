@@ -79,6 +79,7 @@ from .conv import (
     RepConv,
     SpatialAttention,
 )
+from .mobilenetv4_conv_small import MobileNetV4ConvSmall
 from .head import (
     OBB,
     OBB26,
@@ -164,6 +165,7 @@ __all__ = (
     "DeformableTransformerDecoder",
     "DeformableTransformerDecoderLayer",
     "Detect",
+    "MobileNetV4ConvSmall",
     "Focus",
     "GhostBottleneck",
     "GhostConv",
