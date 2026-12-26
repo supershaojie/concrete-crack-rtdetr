@@ -46,6 +46,7 @@ from ultralytics.nn.modules import (
     ConvNormLayer,
     Conv,
     Conv2,
+    ConvNeXtV2AttoBackbone,
     ConvTranspose,
     Detect,
     DWConv,
@@ -269,6 +270,13 @@ class BaseModel(torch.nn.Module):
             (bool): True if the number of normalization layers in the model is less than the threshold, False otherwise.
         """
         bn = tuple(v for k, v in torch.nn.__dict__.items() if "Norm" in k)  # normalization layers, i.e. BatchNorm2d()
+        if isinstance(self, RTDETRDetectionModel) and isinstance(self.model[0], ConvNeXtV2AttoBackbone):
+            # The 16 backbone LayerNorms never fuse. Only inspect eligible detector layers.
+            return not any(
+                (isinstance(m, Conv) and not isinstance(m, LIFDown) and hasattr(m, "bn"))
+                or (isinstance(m, RepConv) and not hasattr(m, "conv"))
+                for m in self.model.modules()
+            )
         return sum(isinstance(v, bn) for v in self.modules()) < thresh  # True if < 'thresh' BatchNorm layers in model
 
     def info(self, detailed=False, verbose=True, imgsz=640):
@@ -1673,6 +1681,15 @@ def parse_model(d, ch, verbose=True):
                 legacy = False
         elif m is AIFI:
             args = [ch[f], *args]
+        elif m is ConvNeXtV2AttoBackbone:
+            if i or f != -1 or ch[f] != 3 or n != 1 or args or (depth, width) != (1, 1):
+                raise ValueError("Atto ×0.8 needs one RGB backbone and unscaled detector dimensions")
+            c2 = ConvNeXtV2AttoBackbone.out_channels
+        elif m is Index and isinstance(ch[f], tuple):
+            c2, index = args
+            if n != 1 or not 0 <= index < len(ch[f]) or c2 != ch[f][index]:
+                raise ValueError(f"Invalid feature tap {args} for {ch[f]}")
+            args = [index]
         elif m is Blocks:
             block_type = globals()[args[1]] if isinstance(args[1], str) else args[1]
             c1, c2 = ch[f], args[0] * block_type.expansion

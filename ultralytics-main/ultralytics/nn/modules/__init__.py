@@ -79,6 +79,7 @@ from .conv import (
     RepConv,
     SpatialAttention,
 )
+from .convnextv2_atto import ConvNeXtV2AttoBackbone
 from .head import (
     OBB,
     OBB26,
@@ -158,6 +159,7 @@ __all__ = (
     "ConvNormLayer",
     "Conv",
     "Conv2",
+    "ConvNeXtV2AttoBackbone",
     "ConvTranspose",
     "DWConv",
     "DWConvTranspose2d",
