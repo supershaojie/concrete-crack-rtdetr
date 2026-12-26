@@ -50,6 +50,7 @@ from ultralytics.nn.modules import (
     Detect,
     DWConv,
     DWConvTranspose2d,
+    EfficientFormerV2S0Backbone,
     Focus,
     GhostBottleneck,
     GhostConv,
@@ -237,6 +238,8 @@ class BaseModel(torch.nn.Module):
         """
         if not self.is_fused():
             for m in self.model.modules():
+                if isinstance(m, EfficientFormerV2S0Backbone):
+                    m.fuse()
                 if isinstance(m, (Conv, Conv2, DWConv)) and not isinstance(m, LIFDown) and hasattr(m, "bn"):
                     if isinstance(m, Conv2):
                         m.fuse_convs()
@@ -423,6 +426,8 @@ class DetectionModel(BaseModel):
 
         # Init weights, biases
         initialize_weights(self)
+        if isinstance(self.model[0], EfficientFormerV2S0Backbone):
+            self.model[0].restore_bn_settings()
         if verbose:
             self.info()
             LOGGER.info("")
@@ -1673,6 +1678,19 @@ def parse_model(d, ch, verbose=True):
                 legacy = False
         elif m is AIFI:
             args = [ch[f], *args]
+        elif m is EfficientFormerV2S0Backbone:
+            if i != 0 or f != -1 or ch[f] != 3 or n != 1 or args:
+                raise ValueError("B6 requires one RGB backbone with fixed stage widths")
+            if (d.get("width_mult"), d.get("divisor"), d.get("stage_channels")) != (0.75, 8, list(m.widths)):
+                raise ValueError("Expected EfficientFormerV2-S0 x0.75 [24, 40, 72, 136]")
+            if verbose:
+                LOGGER.info(f"B6 EfficientFormerV2-S0 x{m.width_mult} channels={list(m.widths)}")
+            c2 = m.out_channels
+        elif m is Index and isinstance(ch[f], tuple):
+            channels, index = args
+            if n != 1 or index not in range(len(ch[f])) or channels != ch[f][index]:
+                raise ValueError(f"Invalid backbone output {args} for channels {ch[f]}")
+            c2, args = channels, [index]
         elif m is Blocks:
             block_type = globals()[args[1]] if isinstance(args[1], str) else args[1]
             c1, c2 = ch[f], args[0] * block_type.expansion
