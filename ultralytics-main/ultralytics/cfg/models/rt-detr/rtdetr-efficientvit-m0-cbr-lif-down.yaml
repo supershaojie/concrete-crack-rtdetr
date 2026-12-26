@@ -1,0 +1,36 @@
+# Ultralytics AGPL-3.0 License - https://ultralytics.com/license
+# B4: EfficientViT-M0 + C19 CBR + LIF-Down v1. The detector keeps C19 layers 8-26 as 4-22.
+nc: 1
+
+backbone:
+  # [from, repeats, module, args]
+  - [-1, 1, EfficientViTM0Backbone, []] # 0: a single pass returns three stage outputs
+  - [0, 1, Index, [64, 0]]   # 1: P3/8
+  - [0, 1, Index, [128, 1]]  # 2: P4/16
+  - [0, 1, Index, [192, 2]]  # 3: P5/32
+
+head:
+  - [-1, 1, Conv, [256, 1, 1, None, 1, 1, False]] # 4: input_proj.2
+  - [-1, 1, AIFI, [1024, 8]] # 5
+  - [-1, 1, Conv, [256, 1, 1]] # 6: Y5
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 7
+  - [2, 1, Conv, [256, 1, 1, None, 1, 1, False]] # 8: input_proj.1
+  - [[-2, -1], 1, Concat, [1]] # 9
+  - [-1, 3, RepC3, [256, 0.5]] # 10
+  - [-1, 1, Conv, [256, 1, 1]] # 11: Y4
+
+  - [-1, 1, nn.Upsample, [None, 2, "nearest"]] # 12
+  - [1, 1, Conv, [256, 1, 1, None, 1, 1, False]] # 13: input_proj.0
+  - [[-2, -1], 1, Concat, [1]] # 14
+  - [-1, 3, RepC3, [256, 0.5]] # 15: fused P3
+
+  - [-1, 1, LIFDown, [256, 3, 2]] # 16
+  - [[-1, 11], 1, Concat, [1]] # 17
+  - [-1, 3, RepC3, [256, 0.5]] # 18: fused P4
+
+  - [-1, 1, Conv, [256, 3, 2]] # 19
+  - [[-1, 6], 1, Concat, [1]] # 20
+  - [-1, 3, RepC3, [256, 0.5]] # 21: fused P5
+
+  - [[15, 18, 21], 1, RTDETRDecoderCBR, [nc, 256, 300, 4, 8, 3]] # 22

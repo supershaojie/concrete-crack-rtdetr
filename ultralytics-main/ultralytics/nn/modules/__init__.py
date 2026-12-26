@@ -79,6 +79,7 @@ from .conv import (
     RepConv,
     SpatialAttention,
 )
+from .efficientvit_m0 import EfficientViTM0Backbone
 from .head import (
     OBB,
     OBB26,
@@ -164,6 +165,7 @@ __all__ = (
     "DeformableTransformerDecoder",
     "DeformableTransformerDecoderLayer",
     "Detect",
+    "EfficientViTM0Backbone",
     "Focus",
     "GhostBottleneck",
     "GhostConv",
